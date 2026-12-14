@@ -4,7 +4,8 @@ local expressionChars = {
 	Parenthesis = {"(", ")"},
 	Bitwise = {"&&", "||", "!"},
 	Comparisons = {"<=", ">=", "<", ">", "==", "~="},
-	Math = {"+", "-", "*", "/", "^", "%", "RNG", "FLOOR", "CEIL"},
+	Math = {"+", "-", "*", "/", "^", "%"},
+	Functions = {"RNG", "FLOOR", "CEIL", "HASH", "MATCH"},
 }
 
 local function CheckLineStart(chars: {string}, index: number): boolean

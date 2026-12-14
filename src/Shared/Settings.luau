@@ -126,8 +126,13 @@ local Categories = {
 				Display = `Color Comparisons`,
 				Default = true,
 			},
-			ColorMath = {
+			ColorFunctions = {
 				Index = GetIndex(3, 4),
+				Display = `Color Functions`,
+				Default = true,
+			},
+			ColorMath = {
+				Index = GetIndex(3, 5),
 				Display = `Color Math Operators`,
 				Default = true,
 			},
