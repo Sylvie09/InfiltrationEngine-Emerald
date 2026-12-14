@@ -3,7 +3,7 @@ local Settings = require(`../../Shared/Settings`)
 local expressionChars = {
 	Parenthesis = {"(", ")"},
 	Bitwise = {"&&", "||", "!"},
-	Comparisons = {"<", ">", "<=", ">=", "==", "~="},
+	Comparisons = {"<=", ">=", "<", ">", "==", "~="},
 	Math = {"+", "-", "*", "/", "^", "%", "RNG", "FLOOR", "CEIL"},
 }
 
@@ -24,15 +24,14 @@ local function GetExpressionChars(): {string}
 	return returnChars
 end
 
-local function IsExpressionChar(chars: {string}, index: number): boolean
+local function IsExpressionChar(chars: {string}, index: number): number?
 	local endIndex
 	for exprCharId, exprChar in ipairs(GetExpressionChars()) do
 		endIndex = index + exprChar:len() - 1
-		if endIndex <= #chars and (endIndex == #chars or chars[endIndex + 1]:find("[%s{}%(%)%[%]]")) and exprChar == table.concat(chars, "", index, index + exprChar:len() - 1) then
-			return true
+		if endIndex <= #chars and exprChar == table.concat(chars, "", index, index + exprChar:len() - 1) then
+			return endIndex
 		end
 	end
-	return false
 end
 
 return {
@@ -93,7 +92,7 @@ return {
 				table.insert(context, `ExpressionCurly`)
 				index += 1
 				return `String`, char, index
-			elseif char == "{" and not hasContext then
+			elseif char == "{" then
 				table.insert(context, `ExpressionPre`)
 				index += 1
 				return `Expression`, char, index
@@ -142,8 +141,9 @@ return {
 				full, index = ReadUntil(chars, index)
 				return `Command`, full, index
 			elseif isExpression and IsExpressionChar(chars, index) then
-				local full
-				full, index = ReadUntil(chars, index)
+				local endIndex = IsExpressionChar(chars, index)
+				local full = table.concat(chars, "", index, endIndex)
+				index = endIndex + 1
 				return `String`, full, index
 			else
 				local full
