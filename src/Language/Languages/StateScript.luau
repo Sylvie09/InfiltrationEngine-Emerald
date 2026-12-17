@@ -67,8 +67,8 @@ return {
 			local prev = chars[index - 1]
 			local next = chars[index + 1]
 			local isLineStart = CheckLineStart(chars, index)
-			local hasContext = #context > 0
-			local isExpression = hasContext and context[#context]:sub(1, 10) == `Expression`
+			local currentContext = context[#context]
+			local isExpression = currentContext and currentContext:sub(1, 10) == `Expression`
 			
 			if isLineStart and char == `*` then
 				index += 1
@@ -77,19 +77,15 @@ return {
 				local full
 				full, index = ReadUntil(chars, index)
 				return `Label`, full, index
-			elseif char == `#` and not isLineStart then
-				local full
-				full, index = ReadUntil(chars, index)
-				return `Private`, full, index
 			elseif char == `[` and isExpression then
 				table.insert(context, `String`)
 				index += 1
 				return `Expr`, char, index
-			elseif char == `[` and not hasContext then
+			elseif char == `[` and not currentContext then
 				table.insert(context, `ExpressionSquare`)
 				index += 1
 				return `String`, char, index
-			elseif char == "{" and context[#context] == `String` then
+			elseif char == "{" and currentContext == `String` then
 				table.insert(context, `ExpressionCurly`)
 				index += 1
 				return `String`, char, index
@@ -97,15 +93,15 @@ return {
 				table.insert(context, `ExpressionPre`)
 				index += 1
 				return `Expression`, char, index
-			elseif char == "}" and context[#context] == `ExpressionCurly` or char == `]` and context[#context] == `ExpressionSquare` then
+			elseif char == "}" and currentContext == `ExpressionCurly` or char == `]` and currentContext == `ExpressionSquare` then
 				table.remove(context)
 				index += 1
 				return `String`, char, index
-			elseif char == "}" and context[#context] == `ExpressionPre` then
+			elseif char == "}" and currentContext == `ExpressionPre` then
 				table.remove(context)
 				index += 1
 				return `Expression`, char, index
-			elseif char == `]` and context[#context] == `String` then
+			elseif char == `]` and currentContext == `String` then
 				table.remove(context)
 				index += 1
 				return `Expr`, char, index
@@ -115,17 +111,21 @@ return {
 			elseif char == ` ` or char == `\t` then
 				index += 1
 				return `Whitespace`, char, index
-			elseif context[#context] == `String` then
+			elseif currentContext == `String` then
 				local full
 				full, index = ReadUntil(chars, index)
 				return `Expr`, full, index
+			elseif char == `#` and not isLineStart then
+				local full
+				full, index = ReadUntil(chars, index)
+				return `Private`, full, index
 			elseif char == "(" and Settings:Get(`ColorParenthesis`) and isExpression then
 				index += 1
 				return `String`, char, index
 			elseif char == "(" then
 				index += 1
 				return `Base`, char, index
-			elseif tonumber(char) then
+			elseif tonumber(char) or char == "-" and tonumber(next) then
 				local full
 				full, index = ReadUntil(chars, index)
 				return `Number`, full, index
@@ -141,7 +141,7 @@ return {
 				local full
 				full, index = ReadUntil(chars, index)
 				return `Command`, full, index
-			elseif isExpression and IsExpressionChar(chars, index) then
+			elseif isExpression and IsExpressionChar(chars, index) or char == "!" and not currentContext then
 				local endIndex = IsExpressionChar(chars, index)
 				local full = table.concat(chars, "", index, endIndex)
 				index = endIndex + 1
